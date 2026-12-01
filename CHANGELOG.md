@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### New Features
+
+- Added the `TracePropagationContext::trace_id` and `TracePropagationContext::span_id` getters ([#1443](https://github.com/getsentry/sentry-rust/pull/1443)).
+
 ### Fixes
 
+- OpenTelemetry spans that continue an incoming trace extracted by `SentryPropagator` now use the incoming trace ID, matching their Sentry spans. Previously, OpenTelemetry gave them a new trace ID ([#1443](https://github.com/getsentry/sentry-rust/pull/1443)).
 - `SentryPropagator` now propagates the continued trace when injecting headers. Previously, after extracting an incoming `sentry-trace` header, it injected a new trace ID, so downstream services started a new trace ([#1442](https://github.com/getsentry/sentry-rust/pull/1442)).
 
 ## 0.49.6
