@@ -22,6 +22,7 @@ use opentelemetry::{
 use sentry_core::TracePropagationContext;
 
 use crate::converters::{convert_span_id, convert_trace_id};
+use crate::processor::SPAN_MAP;
 
 const SENTRY_TRACE_KEY: &str = "sentry-trace";
 
@@ -54,6 +55,14 @@ impl TextMapPropagator for SentryPropagator {
         let span_id = ctx.span().span_context().span_id();
         let sampled = ctx.span().span_context().is_sampled();
         if trace_id == TraceId::INVALID || span_id == SpanId::INVALID {
+            return;
+        }
+        // Propagate the Sentry span created by `SentrySpanProcessor`, as its trace ID and sampling
+        // decision can differ from the OTEL span's, e.g. when continuing an incoming trace.
+        if let Some(sentry_span) = SPAN_MAP.lock().unwrap().get(&convert_span_id(&span_id)) {
+            for (key, value) in sentry_span.iter_headers() {
+                injector.set(key, value);
+            }
             return;
         }
         let trace_context =

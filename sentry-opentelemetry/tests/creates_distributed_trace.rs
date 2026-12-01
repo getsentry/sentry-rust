@@ -47,6 +47,13 @@ fn test_creates_distributed_trace() {
     let second_service_span = tracer.start_with_context("second_service", &second_service_ctx);
     let second_service_ctx = second_service_ctx.with_span(second_service_span);
 
+    // The second service calls a third service, propagating the continued trace
+    let mut third_service_headers = HashMap::new();
+    propagator.inject_context(
+        &second_service_ctx,
+        &mut TestInjector(&mut third_service_headers),
+    );
+
     // End the second service span
     second_service_ctx.span().end();
 
@@ -104,6 +111,11 @@ fn test_creates_distributed_trace() {
         second_parent_span_id,
         Some(first_span_id),
         "Second service's parent span ID should match first service's span ID"
+    );
+    assert_eq!(
+        third_service_headers["sentry-trace"],
+        format!("{first_trace_id}-{second_span_id}-1"),
+        "Second service should propagate the trace it continued"
     );
 }
 
