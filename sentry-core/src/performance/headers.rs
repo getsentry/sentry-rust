@@ -97,6 +97,16 @@ impl TracePropagationContext {
         format!("{trace_id}-{span_id}{sampled_suffix}")
     }
 
+    /// Returns the trace ID.
+    pub fn trace_id(&self) -> TraceId {
+        self.trace_id
+    }
+
+    /// Returns the ID of the span to continue the trace from.
+    pub fn span_id(&self) -> SpanId {
+        self.span_id
+    }
+
     /// Attempt to parse a list of Sentry headers into [`TracePropagationContext`].
     ///
     /// The parsing will fail if there is no valid `sentry-trace` header.

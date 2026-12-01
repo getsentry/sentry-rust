@@ -8,6 +8,14 @@ pub(crate) fn convert_trace_id(trace_id: &opentelemetry::TraceId) -> TraceId {
     trace_id.to_bytes().into()
 }
 
+pub(crate) fn convert_to_otel_span_id(span_id: SpanId) -> opentelemetry::SpanId {
+    opentelemetry::SpanId::from_hex(&span_id.to_string()).expect("span ID should be valid hex")
+}
+
+pub(crate) fn convert_to_otel_trace_id(trace_id: TraceId) -> opentelemetry::TraceId {
+    opentelemetry::TraceId::from_hex(&trace_id.to_string()).expect("trace ID should be valid hex")
+}
+
 pub(crate) fn convert_span_status(status: &opentelemetry::trace::Status) -> SpanStatus {
     match status {
         opentelemetry::trace::Status::Unset | opentelemetry::trace::Status::Ok => SpanStatus::Ok,

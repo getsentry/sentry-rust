@@ -1,9 +1,8 @@
 //! An OpenTelemetry [Propagator](https://opentelemetry.io/docs/specs/otel/context/api-propagators/) for Sentry.
 //!
 //! [`SentryPropagator`] serves two purposes:
-//! - extracts incoming Sentry tracing metadata from incoming traces, and stores it in
-//!   [`opentelemetry::baggage::Baggage`]. This information can then be used by
-//!   [`crate::processor::SentrySpanProcessor`] to achieve distributed tracing.
+//! - extracts Sentry tracing metadata from incoming traces, so that OpenTelemetry spans and the
+//!   Sentry spans created by [`crate::processor::SentrySpanProcessor`] continue the incoming trace.
 //! - injects Sentry tracing metadata in outgoing traces. This information can be used by
 //!   downstream Sentry SDKs to achieve distributed tracing.
 //!
@@ -16,12 +15,14 @@ use std::sync::LazyLock;
 
 use opentelemetry::{
     propagation::{text_map_propagator::FieldIter, Extractor, Injector, TextMapPropagator},
-    trace::TraceContextExt,
+    trace::{SpanContext, TraceContextExt, TraceFlags, TraceState},
     Context, SpanId, TraceId,
 };
 use sentry_core::TracePropagationContext;
 
-use crate::converters::{convert_span_id, convert_trace_id};
+use crate::converters::{
+    convert_span_id, convert_to_otel_span_id, convert_to_otel_trace_id, convert_trace_id,
+};
 use crate::processor::SPAN_MAP;
 
 const SENTRY_TRACE_KEY: &str = "sentry-trace";
@@ -57,8 +58,8 @@ impl TextMapPropagator for SentryPropagator {
         if trace_id == TraceId::INVALID || span_id == SpanId::INVALID {
             return;
         }
-        // Propagate the Sentry span created by `SentrySpanProcessor`, as its trace ID and sampling
-        // decision can differ from the OTEL span's, e.g. when continuing an incoming trace.
+        // Propagate the Sentry span created by `SentrySpanProcessor`, as its sampling decision can
+        // differ from the OTEL span's.
         if let Some(sentry_span) = SPAN_MAP.lock().unwrap().get(&convert_span_id(&span_id)) {
             for (key, value) in sentry_span.iter_headers() {
                 injector.set(key, value);
@@ -77,7 +78,19 @@ impl TextMapPropagator for SentryPropagator {
             .iter()
             .filter_map(|&key| extractor.get(key).map(|value| (key, value)));
         if let Ok(trace_context) = TracePropagationContext::try_from_headers(pairs) {
-            return ctx.with_value(trace_context);
+            // Continue the incoming trace in OTEL too, so OTEL spans get the same trace ID as their
+            // Sentry spans. Marking the remote span as sampled makes OTEL record the spans, and
+            // leaves the sampling decision to Sentry, like the OTEL integrations of other SDKs.
+            let remote_span_context = SpanContext::new(
+                convert_to_otel_trace_id(trace_context.trace_id()),
+                convert_to_otel_span_id(trace_context.span_id()),
+                TraceFlags::SAMPLED,
+                true,
+                TraceState::default(),
+            );
+            return ctx
+                .with_value(trace_context)
+                .with_remote_span_context(remote_span_context);
         }
         ctx.clone()
     }
