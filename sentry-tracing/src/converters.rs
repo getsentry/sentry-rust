@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
+#[cfg(feature = "backtrace")]
+use sentry_core::protocol::Stacktrace;
 use sentry_core::protocol::{Event, Exception, Mechanism, Value};
 #[cfg(feature = "logs")]
 use sentry_core::protocol::{Log, LogAttribute, LogLevel};
@@ -47,6 +49,22 @@ fn level_to_exception_type(level: &tracing_core::Level) -> &'static str {
         tracing_core::Level::WARN => "tracing::warn!",
         tracing_core::Level::ERROR => "tracing::error!",
     }
+}
+
+/// The field that carries a backtrace captured where an error was created, such as
+/// `backtrace = %std::backtrace::Backtrace::capture()`.
+#[cfg(feature = "backtrace")]
+const BACKTRACE_FIELD: &str = "backtrace";
+
+/// Parses the [`BACKTRACE_FIELD`] into a [`Stacktrace`], removing the field when it parses.
+#[cfg(feature = "backtrace")]
+fn take_backtrace(fields: &mut BTreeMap<String, Value>) -> Option<Stacktrace> {
+    let Some(Value::String(backtrace)) = fields.get(BACKTRACE_FIELD) else {
+        return None;
+    };
+    let stacktrace = sentry_backtrace::parse_stacktrace(backtrace)?;
+    fields.remove(BACKTRACE_FIELD);
+    Some(stacktrace)
 }
 
 /// Extracts the message and metadata from an event.
@@ -320,10 +338,26 @@ where
     // attach is the current one, since it points to the place where the exception is captured.
     // We should only do this if we're capturing stack traces, otherwise the issue title will be `<unknown>`
     // as Sentry will attempt to use missing stack trace to determine the title.
+    //
+    // If the event has a `backtrace` field, that backtrace points to where the error was created,
+    // so it becomes the stack trace of the outermost error instead, or of an exception made from
+    // the message when the event records no error.
     #[cfg(feature = "backtrace")]
     let message = {
         let mut message = message;
-        if !exceptions.is_empty() && message.is_some() {
+        if let Some(stacktrace) = take_backtrace(&mut json_values) {
+            if let Some(exception) = exceptions.last_mut() {
+                exception.stacktrace = Some(stacktrace);
+            } else {
+                exceptions.push(Exception {
+                    ty: level_to_exception_type(event.metadata().level()).to_owned(),
+                    value: message.take(),
+                    module: event.metadata().module_path().map(str::to_owned),
+                    stacktrace: Some(stacktrace),
+                    ..Exception::default()
+                });
+            }
+        } else if !exceptions.is_empty() && message.is_some() {
             if let Some(client) = sentry_core::Hub::current().client() {
                 if client.options().attach_stacktrace {
                     let thread = sentry_backtrace::current_thread(true);
