@@ -1,0 +1,42 @@
+# getsentry/sentry-rust 504359b8eb84e105dfdae38dd97c16f0384564b1
+
+rubric = "sdk"
+
+# Every workspace member is published to crates.io. build.rs files run in customer builds.
+# The SDK runs wherever Rust runs (servers, desktops, CLIs, embedded), so every crate gets both families.
+[[area]]
+paths = ["sentry*/**"]
+families = ["server", "native"]
+
+# Code every user compiles, including with default-features = false.
+# Root Cargo.toml holds workspace.dependencies and rust-version inherited by every published crate.
+[[area]]
+paths = ["Cargo.toml", "sentry-core/**", "sentry-types/**"]
+families = ["server", "native"]
+shared_core = true
+
+[[kind]]
+paths = ["*/examples/**"]
+kind = "samples"
+
+[[kind]]
+paths = ["*/tests/**", "*/benches/**"]
+kind = "tests"
+
+[[kind]]
+paths = ["scripts/**"]
+kind = "build-release"
+
+[[kind]]
+paths = ["misc/docs/**", "README.tpl"]
+kind = "docs"
+
+[[kind]]
+paths = ["clippy.toml", "rustfmt.toml", ".codecov.yml"]
+kind = "dev-tooling"
+
+# Crates that depend on this library resolve their own dependency versions and ignore this lockfile,
+# so it affects only this repository's CI.
+[[kind]]
+paths = ["Cargo.lock"]
+kind = "dev-tooling"
