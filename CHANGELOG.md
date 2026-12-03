@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- With the `backtrace` feature, `sentry-tracing` now uses an error event's `backtrace` field, holding a formatted `std::backtrace::Backtrace`, as the stack trace of the event's outermost error, or of an exception made from the event's message when the event records no error ([#1447](https://github.com/getsentry/sentry-rust/pull/1447)).
+
 ## 0.49.6
 
 ### Improvements
