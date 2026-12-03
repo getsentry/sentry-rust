@@ -134,6 +134,18 @@ tracing_subscriber::registry()
     .init();
 ```
 
+### Stack traces from where an error was created
+
+With the `backtrace` feature, an error event with a `backtrace` field containing a formatted
+[`std::backtrace::Backtrace`] uses that backtrace as its stack trace. The stack trace goes on
+the outermost error recorded on the event, or on an exception made from the event's message
+when the event records no error. A backtrace captured where an error was created shows where
+it happened, even when the error is logged elsewhere, such as in a framework's error handler:
+
+```rust
+tracing::error!(backtrace = %backtrace, "the report couldn't be read");
+```
+
 ## Resources
 
 License: MIT
