@@ -5,7 +5,7 @@ mod shared;
 use opentelemetry::{
     global,
     propagation::TextMapPropagator,
-    trace::{TraceContextExt, Tracer, TracerProvider},
+    trace::{Span, TraceContextExt, Tracer, TracerProvider},
     Context,
 };
 use opentelemetry_sdk::trace::SdkTracerProvider;
@@ -45,6 +45,7 @@ fn test_creates_distributed_trace() {
     // Create a second service span that continues the trace
     // We need to use start_with_context here to connect with the previous context
     let second_service_span = tracer.start_with_context("second_service", &second_service_ctx);
+    let second_service_otel_trace_id = second_service_span.span_context().trace_id();
     let second_service_ctx = second_service_ctx.with_span(second_service_span);
 
     // The second service calls a third service, propagating the continued trace
@@ -111,6 +112,11 @@ fn test_creates_distributed_trace() {
         second_parent_span_id,
         Some(first_span_id),
         "Second service's parent span ID should match first service's span ID"
+    );
+    assert_eq!(
+        second_service_otel_trace_id.to_string(),
+        first_trace_id.to_string(),
+        "Second service's OTEL span should continue the trace"
     );
     assert_eq!(
         third_service_headers["sentry-trace"],
