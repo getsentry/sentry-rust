@@ -8,7 +8,7 @@
 
 ### Deprecations
 
-- Deprecated [`MinidumpIntegration::server_stale_timeout`](https://docs.rs/sentry-minidump/0.49.7/sentry_minidump/struct.MinidumpIntegration.html#method.server_stale_timeout). This function is now a no-op, and will be removed in the next breaking release. The crash reporter no longer uses a timeout.
+- Deprecated [`MinidumpIntegration::server_stale_timeout`](https://docs.rs/sentry-minidump/0.49.7/sentry_minidump/struct.MinidumpIntegration.html#method.server_stale_timeout). This function is now a no-op, and will be removed in a future breaking release. The crash reporter no longer uses a timeout.
 
 ## 0.49.6
 
