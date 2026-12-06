@@ -4,7 +4,7 @@
 
 ### Features
 
-- The Actix integration's [`Sentry`](https://docs.rs/sentry-actix/0.49.6/sentry_actix/struct.Sentry.html) middleware now records the [`http.response.status_code`](https://getsentry.github.io/sentry-conventions/attributes/http/) attribute on transactions, including when an error returned by inner middleware becomes the response ([#PR_NUMBER](https://github.com/getsentry/sentry-rust/pull/PR_NUMBER)).
+- The Actix integration's [`Sentry`](https://docs.rs/sentry-actix/0.49.6/sentry_actix/struct.Sentry.html) middleware now records the [`http.response.status_code`](https://getsentry.github.io/sentry-conventions/attributes/http/) attribute on transactions, including when an error returned by inner middleware becomes the response ([#1453](https://github.com/getsentry/sentry-rust/pull/1453)).
 
 ## 0.49.6
 
