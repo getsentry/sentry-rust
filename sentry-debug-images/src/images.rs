@@ -32,6 +32,23 @@ fn debug_id_from_build_id(build_id: &[u8]) -> Option<DebugId> {
     Uuid::from_slice(&data).map(DebugId::from_uuid).ok()
 }
 
+/// Returns the size of `shlib` in memory, measured from the `image_addr` that
+/// [`debug_images`] reports for it.
+fn image_size(shlib: &TargetSharedLibrary) -> u64 {
+    // On Windows, `image_addr` is the module base. `shlib.len()` is measured from
+    // the first code section instead ([findshlibs `SharedLibrary::len`]), but
+    // `SizeOfImage` is measured from the module base ([PE format]).
+    //
+    // [findshlibs `SharedLibrary::len`]: https://github.com/gimli-rs/findshlibs/blob/0.10.2/src/lib.rs#L409-L423
+    // [PE format]: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-windows-specific-fields-image-only
+    if cfg!(windows) {
+        if let Some(SharedLibraryId::PeSignature(_, size_of_image)) = shlib.id() {
+            return size_of_image.into();
+        }
+    }
+    shlib.len() as u64
+}
+
 /// Returns the list of loaded libraries/images.
 pub fn debug_images() -> Vec<DebugImage> {
     let mut images = vec![];
@@ -81,7 +98,7 @@ pub fn debug_images() -> Vec<DebugImage> {
                 name,
                 arch: None,
                 image_addr,
-                image_size: shlib.len() as u64,
+                image_size: image_size(shlib),
                 image_vmaddr,
                 code_id,
                 debug_file: debug_name,
