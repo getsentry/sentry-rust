@@ -66,12 +66,20 @@ pub fn debug_images() -> Vec<DebugImage> {
         // `module_base`, which is the address that sentry uses for symbolication.
         // Going via the segments means that the `image_addr` would be offset in
         // a way that symbolication yields wrong results.
-        let (image_addr, image_vmaddr) = if cfg!(windows) {
-            (shlib.virtual_memory_bias().0.into(), 0.into())
+        // `shlib.len()` is measured from the first code section, not from the
+        // `module_base`, so it is too short for that `image_addr`. The image size
+        // is the `SizeOfImage` from the PE header instead.
+        let (image_addr, image_vmaddr, image_size) = if cfg!(windows) {
+            let image_size = match shlib.id() {
+                Some(SharedLibraryId::PeSignature(_, size_of_image)) => size_of_image.into(),
+                _ => shlib.len() as u64,
+            };
+            (shlib.virtual_memory_bias().0.into(), 0.into(), image_size)
         } else {
             (
                 shlib.actual_load_addr().0.into(),
                 shlib.stated_load_addr().0.into(),
+                shlib.len() as u64,
             )
         };
 
@@ -81,7 +89,7 @@ pub fn debug_images() -> Vec<DebugImage> {
                 name,
                 arch: None,
                 image_addr,
-                image_size: shlib.len() as u64,
+                image_size,
                 image_vmaddr,
                 code_id,
                 debug_file: debug_name,
