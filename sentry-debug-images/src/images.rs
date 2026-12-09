@@ -92,3 +92,45 @@ pub fn debug_images() -> Vec<DebugImage> {
 
     images
 }
+
+#[cfg(all(test, windows))]
+mod tests {
+    use findshlibs::{Avma, Segment, SharedLibrary, TargetSharedLibrary};
+    use sentry_core::protocol::DebugImage;
+
+    #[test]
+    fn image_contains_all_code_of_test_binary() {
+        let test_addr = image_contains_all_code_of_test_binary as *const () as usize;
+
+        let mut test_binary = None;
+        TargetSharedLibrary::each(|shlib| {
+            if shlib
+                .segments()
+                .any(|segment| segment.contains_avma(shlib, Avma(test_addr)))
+            {
+                let code_end = shlib
+                    .segments()
+                    .filter(|segment| segment.is_code())
+                    .map(|segment| segment.actual_virtual_memory_address(shlib).0 + segment.len())
+                    .max()
+                    .unwrap();
+                test_binary = Some((shlib.id().unwrap().to_string().to_lowercase(), code_end));
+            }
+        });
+        let (code_id, code_end) = test_binary.unwrap();
+
+        let image = super::debug_images()
+            .into_iter()
+            .find_map(|image| match image {
+                DebugImage::Symbolic(image)
+                    if image.code_id.as_ref().map(|id| id.as_str()) == Some(code_id.as_str()) =>
+                {
+                    Some(image)
+                }
+                _ => None,
+            })
+            .unwrap();
+
+        assert!(image.image_addr.0 + image.image_size >= code_end as u64);
+    }
+}
