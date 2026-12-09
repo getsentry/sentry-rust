@@ -30,7 +30,8 @@ use crate::converters::{
 /// to track OTEL spans across start/end calls.
 type SpanMap = Arc<Mutex<HashMap<sentry_core::protocol::SpanId, TransactionOrSpan>>>;
 
-static SPAN_MAP: LazyLock<SpanMap> = LazyLock::new(|| Arc::new(Mutex::new(HashMap::new())));
+pub(crate) static SPAN_MAP: LazyLock<SpanMap> =
+    LazyLock::new(|| Arc::new(Mutex::new(HashMap::new())));
 
 /// An OpenTelemetry SpanProcessor that converts OTEL spans to Sentry spans/transactions and sends
 /// them to Sentry.
