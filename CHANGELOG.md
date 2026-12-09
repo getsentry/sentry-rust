@@ -6,6 +6,10 @@
 
 - With the `debug` option enabled, the SDK now logs a message when it drops a span because the span finished after its transaction was already sent. The `sentry-tracing` docs now explain how this can happen when a library keeps a clone of a `tracing` span ([#1367](https://github.com/getsentry/sentry-rust/pull/1367)).
 
+### Features
+
+- [`SpanLayer`](https://docs.rs/sentry-tracing/0.49.6/sentry_tracing/struct.SpanLayer.html) now sets the Sentry span status from a `sentry.status` span field, both on span creation and when recorded later. Following the [`sentry.status` convention](https://getsentry.github.io/sentry-conventions/attributes/sentry/#sentry-status), the value must be `"ok"` or `"error"` ([#1399](https://github.com/getsentry/sentry-rust/pull/1399)).
+
 ### Fixes
 
 - Preserve longer active rate limits when subsequent headers or 429 responses specify shorter delays ([#1410](https://github.com/getsentry/sentry-rust/pull/1410)).
