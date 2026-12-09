@@ -125,7 +125,7 @@ mod tests {
     // executable `.text` section anyway.
     #[expect(unsafe_code, reason = "`link_section` is needed to place the function")]
     #[inline(never)]
-    #[link_section = ".text$zzz"]
+    #[unsafe(link_section = ".text$zzz")]
     fn function_at_end_of_code() {}
 
     #[test]
