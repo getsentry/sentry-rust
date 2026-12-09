@@ -34,17 +34,18 @@ fn debug_id_from_build_id(build_id: &[u8]) -> Option<DebugId> {
 
 /// Returns the size of `shlib` in memory, measured from the `image_addr` that
 /// [`debug_images`] reports for it.
+///
+/// On Windows, `image_addr` is the module base. [`SharedLibrary::len`] is measured
+/// from the first code section instead ([findshlibs source]), but `SizeOfImage` is
+/// measured from the module base ([PE format]).
+///
+/// [`SharedLibrary::len`]: findshlibs::SharedLibrary::len
+/// [findshlibs source]: https://github.com/gimli-rs/findshlibs/blob/0.10.2/src/lib.rs#L409-L423
+/// [PE format]: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-windows-specific-fields-image-only
 fn image_size(shlib: &TargetSharedLibrary) -> u64 {
-    // On Windows, `image_addr` is the module base. `shlib.len()` is measured from
-    // the first code section instead ([findshlibs `SharedLibrary::len`]), but
-    // `SizeOfImage` is measured from the module base ([PE format]).
-    //
-    // [findshlibs `SharedLibrary::len`]: https://github.com/gimli-rs/findshlibs/blob/0.10.2/src/lib.rs#L409-L423
-    // [PE format]: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-windows-specific-fields-image-only
-    if cfg!(windows) {
-        if let Some(SharedLibraryId::PeSignature(_, size_of_image)) = shlib.id() {
-            return size_of_image.into();
-        }
+    #[cfg(windows)]
+    if let Some(SharedLibraryId::PeSignature(_, size_of_image)) = shlib.id() {
+        return size_of_image.into();
     }
     shlib.len() as u64
 }
@@ -114,8 +115,14 @@ pub fn debug_images() -> Vec<DebugImage> {
 mod tests {
     use sentry_core::protocol::DebugImage;
 
-    // The MSVC linker sorts `.text$<suffix>` sections by suffix and places them
-    // after the rest of `.text`, so this function is at the end of the code.
+    // The MSVC linker merges every `.text$<suffix>` section into `.text`, sorted by
+    // suffix, so this function is at the end of the code. See "Grouped Sections" in
+    // https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#grouped-sections-object-only
+    //
+    // SAFETY: `link_section` is unsafe because the compiler cannot check that the
+    // section suits the item, for example that it is executable. The function is
+    // never called, only its address is taken, and `.text$zzz` is merged into the
+    // executable `.text` section anyway.
     #[expect(unsafe_code, reason = "`link_section` is needed to place the function")]
     #[inline(never)]
     #[link_section = ".text$zzz"]
