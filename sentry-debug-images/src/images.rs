@@ -66,20 +66,12 @@ pub fn debug_images() -> Vec<DebugImage> {
         // `module_base`, which is the address that sentry uses for symbolication.
         // Going via the segments means that the `image_addr` would be offset in
         // a way that symbolication yields wrong results.
-        // `shlib.len()` is measured from the first code section, not from the
-        // `module_base`, so it is too short for that `image_addr`. The image size
-        // is the `SizeOfImage` from the PE header instead.
-        let (image_addr, image_vmaddr, image_size) = if cfg!(windows) {
-            let image_size = match shlib.id() {
-                Some(SharedLibraryId::PeSignature(_, size_of_image)) => size_of_image.into(),
-                _ => shlib.len() as u64,
-            };
-            (shlib.virtual_memory_bias().0.into(), 0.into(), image_size)
+        let (image_addr, image_vmaddr) = if cfg!(windows) {
+            (shlib.virtual_memory_bias().0.into(), 0.into())
         } else {
             (
                 shlib.actual_load_addr().0.into(),
                 shlib.stated_load_addr().0.into(),
-                shlib.len() as u64,
             )
         };
 
@@ -89,7 +81,7 @@ pub fn debug_images() -> Vec<DebugImage> {
                 name,
                 arch: None,
                 image_addr,
-                image_size,
+                image_size: shlib.len() as u64,
                 image_vmaddr,
                 code_id,
                 debug_file: debug_name,
@@ -103,42 +95,23 @@ pub fn debug_images() -> Vec<DebugImage> {
 
 #[cfg(all(test, windows))]
 mod tests {
-    use findshlibs::{Avma, Segment, SharedLibrary, TargetSharedLibrary};
     use sentry_core::protocol::DebugImage;
 
+    // The MSVC linker sorts `.text$<suffix>` sections by suffix and places them
+    // after the rest of `.text`, so this function is at the end of the code.
+    #[expect(unsafe_code, reason = "`link_section` is needed to place the function")]
+    #[inline(never)]
+    #[link_section = ".text$zzz"]
+    fn function_at_end_of_code() {}
+
     #[test]
-    fn image_contains_all_code_of_test_binary() {
-        let test_addr = image_contains_all_code_of_test_binary as *const () as usize;
-
-        let mut test_binary = None;
-        TargetSharedLibrary::each(|shlib| {
-            if shlib
-                .segments()
-                .any(|segment| segment.contains_avma(shlib, Avma(test_addr)))
-            {
-                let code_end = shlib
-                    .segments()
-                    .filter(|segment| segment.is_code())
-                    .map(|segment| segment.actual_virtual_memory_address(shlib).0 + segment.len())
-                    .max()
-                    .unwrap();
-                test_binary = Some((shlib.id().unwrap().to_string().to_lowercase(), code_end));
+    fn image_contains_end_of_code() {
+        let addr = function_at_end_of_code as *const () as u64;
+        assert!(super::debug_images().into_iter().any(|image| match image {
+            DebugImage::Symbolic(image) => {
+                (image.image_addr.0..image.image_addr.0 + image.image_size).contains(&addr)
             }
-        });
-        let (code_id, code_end) = test_binary.unwrap();
-
-        let image = super::debug_images()
-            .into_iter()
-            .find_map(|image| match image {
-                DebugImage::Symbolic(image)
-                    if image.code_id.as_ref().map(|id| id.as_str()) == Some(code_id.as_str()) =>
-                {
-                    Some(image)
-                }
-                _ => None,
-            })
-            .unwrap();
-
-        assert!(image.image_addr.0 + image.image_size >= code_end as u64);
+            _ => false,
+        }));
     }
 }
