@@ -92,3 +92,32 @@ pub fn debug_images() -> Vec<DebugImage> {
 
     images
 }
+
+#[cfg(all(test, windows))]
+mod tests {
+    use sentry_core::protocol::DebugImage;
+
+    // The MSVC linker merges every `.text$<suffix>` section into `.text`, sorted by
+    // suffix, so this function is at the end of the code. See "Grouped Sections" in
+    // https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#grouped-sections-object-only
+    //
+    // SAFETY: `link_section` is unsafe because the compiler cannot check that the
+    // section suits the item, for example that it is executable. The function is
+    // never called, only its address is taken, and `.text$zzz` is merged into the
+    // executable `.text` section anyway.
+    #[expect(unsafe_code, reason = "`link_section` is needed to place the function")]
+    #[inline(never)]
+    #[unsafe(link_section = ".text$zzz")]
+    fn function_at_end_of_code() {}
+
+    #[test]
+    fn image_contains_end_of_code() {
+        let addr = function_at_end_of_code as *const () as u64;
+        assert!(super::debug_images().into_iter().any(|image| match image {
+            DebugImage::Symbolic(image) => {
+                (image.image_addr.0..image.image_addr.0 + image.image_size).contains(&addr)
+            }
+            _ => false,
+        }));
+    }
+}
