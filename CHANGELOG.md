@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Strip crate disambiguators shorter than 16 hex digits from v0-demangled function names. Previously, frames from about 1 in 16 crates kept the disambiguator, so in-app detection did not recognize well-known crates like `tokio` or `sentry_backtrace` and marked their frames in-app. This changes the grouping of affected events ([#1460](https://github.com/getsentry/sentry-rust/pull/1460)).
+
 ## 0.49.6
 
 ### Improvements
