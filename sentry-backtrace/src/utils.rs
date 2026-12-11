@@ -14,7 +14,7 @@ static HASH_FUNC_RE: LazyLock<Regex> = LazyLock::new(|| {
 static CRATE_HASH_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r"(?x)
-        \b(\[[a-f0-9]{16}\])
+        \b(\[[a-f0-9]{1,16}\])
     ",
     )
     .unwrap()
@@ -227,6 +227,15 @@ mod tests {
         assert_eq!(
             &strip_symbol("<fn() as core[bb3d6b31f0e973c8]::ops::function::FnOnce<()>>::call_once"),
             "<fn() as core::ops::function::FnOnce<()>>::call_once"
+        );
+        // rustc-demangle prints the disambiguator without zero padding, so it can be shorter than 16 digits.
+        assert_eq!(
+            &strip_symbol("tracing_core[ff5c2ff8c1521c4]::dispatcher::get_default::<()>"),
+            "tracing_core::dispatcher::get_default::<()>"
+        );
+        assert_eq!(
+            &strip_symbol("<[u8; 16] as core[bb3d6b31f0e973c8]::fmt::Debug>::fmt"),
+            "<[u8; 16] as core::fmt::Debug>::fmt"
         );
         assert_eq!(&strip_symbol("<std[550525b9dd91a68e]::thread::local::LocalKey<(arc_swap[1d34a79be67db79e]::ArcSwapAny<alloc[bc7f897b574022f6]::sync::Arc<sentry_core[1d5336878cce1456]::hub::Hub>>, core[bb3d6b31f0e973c8]::cell::Cell<bool>)>>::with::<<sentry_core[1d5336878cce1456]::hub::Hub>::with<<sentry_core[1d5336878cce1456]::hub::Hub>::with_active<sentry_core[1d5336878cce1456]::api::with_integration<sentry_panic[c87c9124ff32f50e]::PanicIntegration, sentry_panic[c87c9124ff32f50e]::panic_handler::{closure#0}, ()>::{closure#0}, ()>::{closure#0}, ()>::{closure#0}, ()>"), "<std::thread::local::LocalKey<(arc_swap::ArcSwapAny<alloc::sync::Arc<sentry_core::hub::Hub>>, core::cell::Cell<bool>)>>::with::<<sentry_core::hub::Hub>::with<<sentry_core::hub::Hub>::with_active<sentry_core::api::with_integration<sentry_panic::PanicIntegration, sentry_panic::panic_handler::{closure#0}, ()>::{closure#0}, ()>::{closure#0}, ()>::{closure#0}, ()>");
     }
