@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Dependencies
-
-- Raise the minimum `serde_json` version to 1.0.157, which fixes [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html), [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html), and [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html). The SDK does not use the affected APIs ([#1466](https://github.com/getsentry/sentry-rust/pull/1466)).
-
 ## 0.49.6
 
 ### Improvements
