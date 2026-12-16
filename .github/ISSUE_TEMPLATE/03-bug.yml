@@ -47,7 +47,7 @@ body:
     id: motivation
     attributes:
       label: How did you encounter this bug?
-      description: Optional. For example, in a project that uses the SDK. This helps us understand and prioritize the bug.
+      description: Optional. Which project did you encounter this bug in, and how would fixing it concretely help that project?
     validations:
       required: false
   - type: markdown
