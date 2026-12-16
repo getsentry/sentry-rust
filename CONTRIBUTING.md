@@ -30,4 +30,4 @@ We may also close a pull request without reviewing it when we think working from
 
 ## Contribution farming
 
-Your main motivation for contributing should be to improve the SDK. We do not accept issues or pull requests whose main purpose is to make an account look more active on GitHub or to add to a CV, such as pull requests from autonomous agents that pick open issues to work on. What matters is the intent we perceive, not your level of experience: first-time contributors are welcome. If you are contributing for these reasons, please do not contribute to this repository: these contributions cost us review time and do not help the project. If we suspect your account is engaged in contribution farming, we may close any contributions from you without explanation.
+We do not accept contributions when we suspect that the primary motivation for submitting them is to increase contribution numbers. If improving the SDK is not your primary motivation for contributing, please do not contribute.
