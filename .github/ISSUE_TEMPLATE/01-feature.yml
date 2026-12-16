@@ -23,6 +23,13 @@ body:
         Add a blender to Sentry.
     validations:
       required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why does this matter to you?
+      description: Optional. Tell us why this is important to you, for example for a project that uses the SDK. This helps us understand and prioritize your request.
+    validations:
+      required: false
   - type: markdown
     attributes:
       value: |-
