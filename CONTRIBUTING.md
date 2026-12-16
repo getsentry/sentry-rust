@@ -1,33 +1,45 @@
-# Contributing to `sentry-rust`
+# Contributing policy
 
-Thank you for your interest in improving the Sentry Rust SDK. This document explains how to report problems and propose changes.
+## External contributions
 
-## Report bugs and request features with an issue
+Thank you for your interest in improving the Sentry Rust SDK.
+
+This section explains how you can contribute most effectively as an external contributor and what our expectations around external contributions are.
+
+### Report bugs and request features with an issue
 
 We **strongly prefer issues over pull requests**. If you find a bug or want a new feature or improvement, [open an issue](https://github.com/getsentry/sentry-rust/issues/new/choose) with the matching form and fill in as many fields as you can.
 
 Most changes fall into one of two categories: changes that we can implement quickly once we understand the problem, and changes where we prefer to design the solution ourselves. In both cases, a clear issue helps us more than a pull request.
 
-### Tell us why it matters to you
+#### Tell us why it matters to you
 
-We appreciate knowing what led you to open an issue. For a bug, tell us how you encountered it, for example in a project that uses the SDK. For a feature request, tell us why the feature is important to you. This is optional, but it helps us understand and prioritize the request.
+We appreciate knowing what led you to open an issue. For a bug, tell us how you encountered it, for example in a project that uses the SDK. For a feature request, tell us why the feature is important to you.
 
-## Report security issues privately
+While sharing why an issue matters is optional, it helps us understand and prioritize your request.
 
-Do not open issues or pull requests for security vulnerabilities. Report them as described in [Sentry's security policy](https://github.com/getsentry/sentry-rust/security/policy).
+### Report security issues privately
 
-## Pull requests
+If you identify a security issue, please report it according to our [security policy](https://github.com/getsentry/sentry-rust/security/policy).
 
-We may accept genuine, high-quality pull requests from outside contributors. Every such pull request must:
+> [!CAUTION]
+> Please do not open issues or pull requests for security vulnerabilities, as doing so exposes the vulnerability before a fix is released.
 
-1. **Link an issue.** Open or find an issue that describes the problem before opening the pull request.
-2. **Have a human author.** You may write the code with AI or other tools, but a person must be behind the pull request and take responsibility for it.
-3. **Be understood by its author.** You must understand every line of the change and be able to explain it if asked. If you do not understand part of the change, say which part in the pull request description. See [every line has an owner](https://develop.sentry.dev/sdk/getting-started/principles/#every-line-has-an-owner).
+### Pull request guidelines
 
-We decide, at our sole discretion, whether a pull request meets this bar.
+Although we generally prefer external contributors open issues, we continue to allow external contributors to submit pull requests.
 
-We may also close a pull request without reviewing it when we think working from the linked issue is more appropriate, for example because we want to design the solution ourselves. Such a closure is not a judgement on the quality of your contribution. This is one more reason we recommend opening an issue instead: it saves you the time of writing code we may not use.
+We only accept genuine, high-quality pull requests, which observe the following guidelines:
 
-## Contribution farming
+1. **Human authored.** Every PR must have a human author. You may, of course, use AI tools to write the code, but there must be a real human behind the changes.
+2. **Understood by the author.** You, as the human author, must understand every line of the PR and be able to explain it if asked. If you don't understand a line, or are uncertain in the approach, you must transparently indicate this in the PR description. See [every line has an owner](https://develop.sentry.dev/sdk/getting-started/principles/#every-line-has-an-owner).
+3. **Linked to an issue.** All PRs, which are fixing anything nontrivial, should be linked to an issue. Please open an issue before the PR if no issue exists yet.
 
-We do not accept contributions when we suspect that the primary motivation for submitting them is to increase contribution numbers. If improving the SDK is not your primary motivation for contributing, please do not contribute. We may close such contributions without explanation.
+> [!NOTE]
+> We may close PRs when we believe they violate any of these guidelines. 
+
+We may also close a pull request without reviewing it when we believe working from the linked issue is more appropriate, for example because we want to design the solution ourselves. If this happens, the closure is not a judgement on the quality of your work. However, this is one more reason we recommend opening an issue instead of PRs: it saves you the time of writing code we may not use.
+
+### Contribution farming is prohibited
+
+We do not accept contributions when we suspect that the primary motivation for submitting them is to increase contribution numbers. If improving the SDK is not your primary motivation for contributing, please do not contribute. We will close such contributions without explanation.
