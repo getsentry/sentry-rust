@@ -30,4 +30,4 @@ We may also close a pull request without reviewing it when we think working from
 
 ## Contribution farming
 
-We do not accept contributions when we suspect that the primary motivation for submitting them is to increase contribution numbers. If improving the SDK is not your primary motivation for contributing, please do not contribute.
+We do not accept contributions when we suspect that the primary motivation for submitting them is to increase contribution numbers. If improving the SDK is not your primary motivation for contributing, please do not contribute. We may close such contributions without explanation.
