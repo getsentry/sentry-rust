@@ -27,7 +27,7 @@ body:
     id: motivation
     attributes:
       label: Why does this matter to you?
-      description: Optional. Which project would use this, and how would it concretely help that project?
+      description: Optional. What are you trying to do with the SDK, and how would this help you?
     validations:
       required: false
   - type: markdown

@@ -47,7 +47,7 @@ body:
     id: motivation
     attributes:
       label: How did you encounter this bug?
-      description: Optional. Which project did you encounter this bug in, and how would fixing it concretely help that project?
+      description: Optional. How did you run into this bug, and how is it affecting you?
     validations:
       required: false
   - type: markdown
