@@ -858,9 +858,14 @@ impl ClientOptions {
     /// Sends a copy of every envelope to a local [`Spotlight`] server, such as
     /// `sentry local`.
     ///
-    /// Pass `true` to use `http://localhost:8969/stream`, a URL string, or `false` to turn
-    /// Spotlight off even when the `SENTRY_SPOTLIGHT` environment variable is set. When this is
-    /// left unset, [`sentry::init`] reads `SENTRY_SPOTLIGHT`, which `sentry local run` sets.
+    /// [`sentry::init`] also reads the `SENTRY_SPOTLIGHT` environment variable, which
+    /// `sentry local run` sets:
+    ///
+    /// - `true` uses the URL in `SENTRY_SPOTLIGHT` if it holds one, and
+    ///   `http://localhost:8969/stream` otherwise.
+    /// - A URL string is used as is, even when `SENTRY_SPOTLIGHT` holds another URL.
+    /// - `false` turns Spotlight off, even when `SENTRY_SPOTLIGHT` is set.
+    /// - Left unset, `SENTRY_SPOTLIGHT` alone decides.
     ///
     /// Spotlight works without a DSN. Envelopes then go only to Spotlight.
     ///
