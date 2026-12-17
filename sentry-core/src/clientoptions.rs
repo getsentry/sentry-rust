@@ -855,7 +855,7 @@ impl ClientOptions {
         Self { user_agent, ..self }
     }
 
-    /// Sends a copy of every envelope to a local [Spotlight](Spotlight) server, such as
+    /// Sends a copy of every envelope to a local [`Spotlight`] server, such as
     /// `sentry local`.
     ///
     /// Pass `true` to use `http://localhost:8969/stream`, a URL string, or `false` to turn
