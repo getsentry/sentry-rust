@@ -123,7 +123,8 @@ mod transport;
 pub use crate::api::*;
 pub use crate::breadcrumbs::IntoBreadcrumbs;
 pub use crate::clientoptions::{
-    BeforeCallback, ClientOptions, EventSamplingStrategy, SessionMode, TracesSamplingStrategy,
+    BeforeCallback, ClientOptions, EventSamplingStrategy, SessionMode, Spotlight,
+    TracesSamplingStrategy, DEFAULT_SPOTLIGHT_URL,
 };
 pub use crate::error::{capture_error, event_from_error, parse_type_from_debug};
 pub use crate::futures::{SentryFuture, SentryFutureExt};
@@ -146,6 +147,8 @@ mod client;
 mod hub_impl;
 #[cfg(feature = "client")]
 mod session;
+#[cfg(feature = "client")]
+mod spotlight;
 
 #[cfg(feature = "client")]
 pub use crate::clientoptions::MaxRequestBodySize;

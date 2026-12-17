@@ -26,10 +26,13 @@ use crate::constants::SDK_INFO;
 use crate::protocol::{ClientSdkInfo, Event};
 #[cfg(feature = "release-health")]
 use crate::session::SessionFlusher;
+use crate::spotlight::{SpotlightEndpoint, SpotlightTransport};
 use crate::types::{Dsn, Uuid};
 #[cfg(feature = "release-health")]
 use crate::SessionMode;
-use crate::{ClientOptions, Envelope, EventSamplingStrategy, Hub, Integration, Scope};
+use crate::{
+    ClientOptions, Envelope, EventSamplingStrategy, Hub, Integration, Scope, TransportFactory,
+};
 
 #[cfg(feature = "logs")]
 use sentry_types::protocol::v7::Context;
@@ -402,7 +405,8 @@ impl Client {
 
     /// Quick check to see if the client is enabled.
     ///
-    /// The Client is enabled if it has a valid DSN and Transport configured.
+    /// The Client is enabled if it has a valid DSN and Transport configured, or if it sends to
+    /// [Spotlight](crate::Spotlight).
     ///
     /// # Examples
     ///
@@ -419,7 +423,8 @@ impl Client {
     /// assert!(client.is_enabled());
     /// ```
     pub fn is_enabled(&self) -> bool {
-        self.options.dsn.is_some() && self.envelope_sender.is_enabled()
+        // The sender exists only for a DSN with a transport, or for Spotlight.
+        self.envelope_sender.is_enabled()
     }
 
     /// Captures an event and sends it to sentry.
@@ -622,7 +627,8 @@ impl RefUnwindSafe for Client {}
 
 /// Build an [`EnvelopeSender`] from the given [`ClientOptions`].
 ///
-/// If either the `dsn` or the `transport` are `None`, a no-op [`EnvelopeSender`] is returned.
+/// The sender sends to the `transport` when there is a `dsn`, and a copy of every envelope to
+/// Spotlight when it is enabled. If neither applies, a no-op [`EnvelopeSender`] is returned.
 fn build_envelope_sender(client_options: &ClientOptions) -> EnvelopeSender {
     let ClientOptions {
         dsn,
@@ -635,20 +641,39 @@ fn build_envelope_sender(client_options: &ClientOptions) -> EnvelopeSender {
         ..
     } = client_options;
 
-    match (dsn.as_ref(), transport_factory.as_ref()) {
-        (Some(dsn), Some(transport_factory)) => EnvelopeSender::new(|client_report_recorder| {
-            let options = TransportOptions {
-                dsn: dsn.clone(),
-                user_agent: user_agent.clone(),
-                http_proxy: http_proxy.clone(),
-                https_proxy: https_proxy.clone(),
-                accept_invalid_certs: *accept_invalid_certs,
-                client_report_recorder,
-                transport_channel_capacity: *transport_channel_capacity,
-            };
+    let create_upstream = |(dsn, transport_factory): (&Dsn, &Arc<dyn TransportFactory>),
+                           client_report_recorder| {
+        let options = TransportOptions {
+            dsn: dsn.clone(),
+            user_agent: user_agent.clone(),
+            http_proxy: http_proxy.clone(),
+            https_proxy: https_proxy.clone(),
+            accept_invalid_certs: *accept_invalid_certs,
+            client_report_recorder,
+            transport_channel_capacity: *transport_channel_capacity,
+        };
 
-            transport_factory.create_transport_with_options(options)
+        transport_factory.create_transport_with_options(options)
+    };
+    let upstream = dsn.as_ref().zip(transport_factory.as_ref());
+
+    match (spotlight_endpoint(client_options), upstream) {
+        (Some(endpoint), upstream) => EnvelopeSender::new(|client_report_recorder| {
+            let upstream =
+                upstream.map(|upstream| create_upstream(upstream, client_report_recorder));
+            Arc::new(SpotlightTransport::new(endpoint, upstream))
         }),
-        _ => Default::default(),
+        (None, Some(upstream)) => EnvelopeSender::new(|client_report_recorder| {
+            create_upstream(upstream, client_report_recorder)
+        }),
+        (None, None) => Default::default(),
     }
+}
+
+/// The Spotlight server to send copies to, if Spotlight is enabled and its URL is usable.
+fn spotlight_endpoint(client_options: &ClientOptions) -> Option<SpotlightEndpoint> {
+    let url = client_options.spotlight.as_ref()?.url()?;
+    SpotlightEndpoint::parse(url)
+        .inspect_err(|err| eprintln!("[sentry] Spotlight is off: invalid URL {url}: {err}"))
+        .ok()
 }
