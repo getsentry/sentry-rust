@@ -124,7 +124,7 @@ pub use crate::api::*;
 pub use crate::breadcrumbs::IntoBreadcrumbs;
 pub use crate::clientoptions::{
     BeforeCallback, ClientOptions, EventSamplingStrategy, SessionMode, Spotlight,
-    TracesSamplingStrategy, DEFAULT_SPOTLIGHT_URL,
+    TracesSamplingStrategy,
 };
 pub use crate::error::{capture_error, event_from_error, parse_type_from_debug};
 pub use crate::futures::{SentryFuture, SentryFutureExt};

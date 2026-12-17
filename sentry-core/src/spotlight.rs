@@ -94,7 +94,7 @@ impl SpotlightEndpoint {
         while read < response.len() && !response[..read].contains(&b'\n') {
             match stream.read(&mut response[read..])? {
                 0 => break,
-                n => read += n,
+                n => read = read.saturating_add(n),
             }
         }
         let status_line = String::from_utf8_lossy(&response[..read]);
@@ -145,13 +145,12 @@ impl SpotlightTransport {
         Self { upstream, sender }
     }
 
-    /// Waits for the copies queued so far to be posted, until `deadline`.
-    fn wait_for_spotlight(&self, deadline: Instant) -> bool {
+    /// Waits up to `timeout` for the copies queued so far to be posted.
+    fn wait_for_spotlight(&self, timeout: Duration) -> bool {
         let (done_tx, done_rx) = sync_channel(1);
-        if self.sender.try_send(Task::Flush(done_tx)).is_err() {
+        if self.sender.send(Task::Flush(done_tx)).is_err() {
             return false;
         }
-        let timeout = deadline.saturating_duration_since(Instant::now());
         done_rx.recv_timeout(timeout).is_ok()
     }
 }
@@ -169,16 +168,16 @@ impl Transport for SpotlightTransport {
     }
 
     fn flush(&self, timeout: Duration) -> bool {
-        let deadline = Instant::now() + timeout;
+        let start = Instant::now();
         let upstream = self.upstream.as_ref().is_none_or(|t| t.flush(timeout));
-        self.wait_for_spotlight(deadline) && upstream
+        self.wait_for_spotlight(timeout.saturating_sub(start.elapsed())) && upstream
     }
 
     fn shutdown(&self, timeout: Duration) -> bool {
-        let deadline = Instant::now() + timeout;
+        let start = Instant::now();
         let upstream = self.upstream.as_ref().is_none_or(|t| t.shutdown(timeout));
-        let spotlight = self.wait_for_spotlight(deadline);
-        let _ = self.sender.try_send(Task::Shutdown);
+        let spotlight = self.wait_for_spotlight(timeout.saturating_sub(start.elapsed()));
+        let _ = self.sender.send(Task::Shutdown);
         spotlight && upstream
     }
 }
@@ -218,8 +217,8 @@ fn run(endpoint: &SpotlightEndpoint, receiver: Receiver<Task>) {
                             );
                             logged = true;
                         }
-                        paused_until = Some(Instant::now() + backoff);
-                        backoff = (backoff * 2).min(MAX_BACKOFF);
+                        paused_until = Instant::now().checked_add(backoff);
+                        backoff = backoff.saturating_mul(2).min(MAX_BACKOFF);
                     }
                 }
             }
@@ -240,8 +239,11 @@ mod tests {
     use super::*;
     use crate::protocol::{EnvelopeItem, Event};
 
-    /// A one-shot HTTP server that records each request's request line and body.
-    fn spawn_server(responses: usize) -> (u16, Arc<Mutex<Vec<(String, String)>>>) {
+    /// The request line and body of each request a test server got.
+    type Requests = Arc<Mutex<Vec<(String, String)>>>;
+
+    /// An HTTP server that answers `responses` requests with 200 and records them.
+    fn spawn_server(responses: usize) -> (u16, Requests) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let requests = Arc::new(Mutex::new(Vec::new()));

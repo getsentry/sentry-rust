@@ -128,18 +128,19 @@ impl Default for EventSamplingStrategy {
 }
 
 /// The default URL of a local Spotlight server, such as `sentry local`.
-pub const DEFAULT_SPOTLIGHT_URL: &str = "http://localhost:8969/stream";
+const DEFAULT_SPOTLIGHT_URL: &str = "http://localhost:8969/stream";
 
 /// Whether and where to send a copy of every envelope to a local Spotlight server.
 ///
 /// [Spotlight](https://develop.sentry.dev/sdk/foundations/client/integrations/spotlight/), such as
 /// `sentry local` from Sentry CLI, shows errors, traces, and logs on the developer's machine.
 ///
-/// Converts from a `bool` (`true` uses [`DEFAULT_SPOTLIGHT_URL`]) or from a URL string.
+/// Converts from a `bool` (`true` uses `http://localhost:8969/stream`) or from a URL string.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Spotlight {
-    /// Send to [`DEFAULT_SPOTLIGHT_URL`], or to the URL in `SENTRY_SPOTLIGHT` when it holds one.
+    /// Send to `http://localhost:8969/stream`, or to the URL in `SENTRY_SPOTLIGHT` when it holds
+    /// one.
     Enabled,
     /// Send to this URL. It takes precedence over `SENTRY_SPOTLIGHT`.
     Url(Cow<'static, str>),
@@ -857,9 +858,9 @@ impl ClientOptions {
     /// Sends a copy of every envelope to a local [Spotlight](Spotlight) server, such as
     /// `sentry local`.
     ///
-    /// Pass `true` to use [`DEFAULT_SPOTLIGHT_URL`], a URL string, or `false` to turn Spotlight off
-    /// even when the `SENTRY_SPOTLIGHT` environment variable is set. When this is left unset,
-    /// [`sentry::init`] reads `SENTRY_SPOTLIGHT`, which `sentry local run` sets.
+    /// Pass `true` to use `http://localhost:8969/stream`, a URL string, or `false` to turn
+    /// Spotlight off even when the `SENTRY_SPOTLIGHT` environment variable is set. When this is
+    /// left unset, [`sentry::init`] reads `SENTRY_SPOTLIGHT`, which `sentry local run` sets.
     ///
     /// Spotlight works without a DSN. Envelopes then go only to Spotlight.
     ///
