@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- Added Spotlight support. The SDK now reads `SENTRY_SPOTLIGHT`, which `sentry local run` sets, and sends a copy of every envelope to that URL, with or without a DSN. Use [`ClientOptions::spotlight`](https://docs.rs/sentry-core/latest/sentry_core/struct.ClientOptions.html#method.spotlight) to turn it on or off in code ([#1474](https://github.com/getsentry/sentry-rust/pull/1474)).
+
 ## 0.49.6
 
 ### Improvements

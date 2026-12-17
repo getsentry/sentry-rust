@@ -127,6 +127,60 @@ impl Default for EventSamplingStrategy {
     }
 }
 
+/// The default URL of a local Spotlight server, such as `sentry local`.
+const DEFAULT_SPOTLIGHT_URL: &str = "http://localhost:8969/stream";
+
+/// Whether and where to send a copy of every envelope to a local Spotlight server.
+///
+/// [Spotlight](https://develop.sentry.dev/sdk/foundations/client/integrations/spotlight/), such as
+/// `sentry local` from Sentry CLI, shows errors, traces, and logs on the developer's machine.
+///
+/// Converts from a `bool` (`true` uses `http://localhost:8969/stream`) or from a URL string.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Spotlight {
+    /// Send to `http://localhost:8969/stream`, or to the URL in `SENTRY_SPOTLIGHT` when it holds
+    /// one.
+    Enabled,
+    /// Send to this URL. It takes precedence over `SENTRY_SPOTLIGHT`.
+    Url(Cow<'static, str>),
+    /// Don't send to Spotlight, even when `SENTRY_SPOTLIGHT` is set.
+    Disabled,
+}
+
+impl Spotlight {
+    /// The URL to send envelopes to, or `None` when Spotlight is disabled.
+    pub fn url(&self) -> Option<&str> {
+        match self {
+            Self::Enabled => Some(DEFAULT_SPOTLIGHT_URL),
+            Self::Url(url) => Some(url),
+            Self::Disabled => None,
+        }
+    }
+}
+
+impl From<bool> for Spotlight {
+    fn from(enabled: bool) -> Self {
+        if enabled {
+            Self::Enabled
+        } else {
+            Self::Disabled
+        }
+    }
+}
+
+impl From<&'static str> for Spotlight {
+    fn from(url: &'static str) -> Self {
+        Self::Url(Cow::Borrowed(url))
+    }
+}
+
+impl From<String> for Spotlight {
+    fn from(url: String) -> Self {
+        Self::Url(Cow::Owned(url))
+    }
+}
+
 /// Configuration settings for the client.
 ///
 /// These options are explained in more detail in the general
@@ -292,6 +346,10 @@ pub struct ClientOptions {
     ///
     /// See [`user_agent`](method@ClientOptions::user_agent) for details.
     pub user_agent: Cow<'static, str>,
+    /// Whether and where to send a copy of every envelope to a local Spotlight server.
+    ///
+    /// See [`spotlight`](method@ClientOptions::spotlight) for details.
+    pub spotlight: Option<Spotlight>,
 }
 
 impl ClientOptions {
@@ -797,6 +855,39 @@ impl ClientOptions {
         Self { user_agent, ..self }
     }
 
+    /// Sends a copy of every envelope to a local [`Spotlight`] server, such as
+    /// `sentry local`.
+    ///
+    /// [`sentry::init`] also reads the `SENTRY_SPOTLIGHT` environment variable, which
+    /// `sentry local run` sets:
+    ///
+    /// - `true` uses the URL in `SENTRY_SPOTLIGHT` if it holds one, and
+    ///   `http://localhost:8969/stream` otherwise.
+    /// - A URL string is used as is, even when `SENTRY_SPOTLIGHT` holds another URL.
+    /// - `false` turns Spotlight off, even when `SENTRY_SPOTLIGHT` is set.
+    /// - Left unset, `SENTRY_SPOTLIGHT` alone decides.
+    ///
+    /// Spotlight works without a DSN. Envelopes then go only to Spotlight.
+    ///
+    /// [`sentry::init`]: https://docs.rs/sentry/latest/sentry/fn.init.html
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let options = sentry::ClientOptions::new().spotlight(true);
+    /// let options = sentry::ClientOptions::new().spotlight("http://localhost:8969/stream");
+    /// ```
+    #[inline]
+    pub fn spotlight<T>(self, spotlight: T) -> Self
+    where
+        T: Into<Spotlight>,
+    {
+        Self {
+            spotlight: Some(spotlight.into()),
+            ..self
+        }
+    }
+
     /// Adds a configured integration to the options.
     ///
     /// # Examples
@@ -882,6 +973,7 @@ impl fmt::Debug for ClientOptions {
             .field("org_id", &self.org_id)
             .field("strict_trace_continuation", &self.strict_trace_continuation)
             .field("user_agent", &self.user_agent)
+            .field("spotlight", &self.spotlight)
             .finish()
     }
 }
@@ -923,6 +1015,7 @@ impl Default for ClientOptions {
             #[expect(deprecated, reason = "still need to set deprecated fields")]
             enable_metrics: true,
             before_send_metric: None,
+            spotlight: None,
         }
     }
 }
