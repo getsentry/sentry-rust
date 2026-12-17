@@ -23,6 +23,7 @@ rustdoc-args = ["--cfg", "doc_cfg"]
 [features]
 default = [
     "backtrace",
+    "compression",
     "contexts",
     "debug-images",
     "logs",
@@ -70,6 +71,8 @@ native-tls = [
 rustls = ["dep:rustls", "reqwest?/rustls", "ureq?/rustls"]
 rustls-no-provider = ["dep:rustls", "reqwest?/rustls-no-provider", "ureq?/rustls"]
 embedded-svc-http = ["dep:embedded-svc", "dep:esp-idf-svc"]
+# Gzip envelopes sent by the `reqwest`, `curl`, and `ureq` transports.
+compression = ["dep:flate2"]
 
 [dependencies]
 sentry-core = { workspace = true, features = ["client"] }
@@ -86,6 +89,7 @@ sentry-tracing = { workspace = true, optional = true }
 sentry-opentelemetry = { workspace = true, optional = true }
 reqwest = { workspace = true, features = ["blocking", "json"], optional = true }
 curl = { workspace = true, optional = true }
+flate2 = { workspace = true, optional = true }
 httpdate = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["rt"], optional = true }
 ureq = { workspace = true, optional = true }
@@ -107,6 +111,7 @@ sentry-tower = { workspace = true, features = ["http"] }
 sentry-tracing = { workspace = true }
 actix-web = { workspace = true }
 anyhow = { workspace = true }
+flate2 = { workspace = true }
 http = { workspace = true }
 log = { workspace = true, features = ["std"] }
 pretty_env_logger = { workspace = true }

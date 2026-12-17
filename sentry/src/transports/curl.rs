@@ -6,6 +6,7 @@ use sentry_core::client_report::Reason as LossReason;
 use sentry_core::TransportOptions;
 
 use super::{
+    envelope_body,
     thread::{TransportThread, TransportThreadOptions},
     RateLimiter, DEFAULT_CHANNEL_CAPACITY, HTTP_PAYLOAD_TOO_LARGE, HTTP_PAYLOAD_TOO_LARGE_MESSAGE,
 };
@@ -122,9 +123,7 @@ impl CurlHttpTransport {
                 _ => {}
             }
 
-            let mut body = Vec::new();
-            envelope
-                .to_writer(&mut body)
+            let body = envelope_body(&envelope)
                 .inspect_err(|_| {
                     send_fn_client_report_recorder
                         .record_lost_data(&envelope, LossReason::InternalError);
@@ -137,6 +136,9 @@ impl CurlHttpTransport {
             let mut headers = curl::easy::List::new();
             headers.append(&format!("X-Sentry-Auth: {auth}")).unwrap();
             headers.append("Expect:").unwrap();
+            if cfg!(feature = "compression") {
+                headers.append("Content-Encoding: gzip").unwrap();
+            }
             handle.http_headers(headers).unwrap();
             handle.upload(true).unwrap();
             handle.in_filesize(body.get_ref().len() as u64).unwrap();

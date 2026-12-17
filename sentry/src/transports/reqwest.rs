@@ -5,6 +5,7 @@ use sentry_core::client_report::Reason as LossReason;
 use sentry_core::TransportOptions;
 
 use super::{
+    envelope_body,
     tokio_thread::{TransportThread, TransportThreadOptions},
     RateLimiter, DEFAULT_CHANNEL_CAPACITY, HTTP_PAYLOAD_TOO_LARGE, HTTP_PAYLOAD_TOO_LARGE_MESSAGE,
 };
@@ -126,15 +127,17 @@ impl ReqwestHttpTransport {
         let send_fn_client_report_recorder = client_report_recorder.clone();
 
         let send_fn = move |envelope: Envelope, mut rl: RateLimiter| {
-            let mut body = Vec::new();
-            envelope
-                .to_writer(&mut body)
+            let body = envelope_body(&envelope)
                 .inspect_err(|_| {
                     send_fn_client_report_recorder
                         .record_lost_data(&envelope, LossReason::InternalError);
                 })
                 .expect("envelope should serialize successfully");
-            let request = client.post(&url).header("X-Sentry-Auth", &auth).body(body);
+            let mut request = client.post(&url).header("X-Sentry-Auth", &auth);
+            if cfg!(feature = "compression") {
+                request = request.header(ReqwestHeaders::CONTENT_ENCODING, "gzip");
+            }
+            let request = request.body(body);
 
             let client_report_recorder = send_fn_client_report_recorder.clone();
 

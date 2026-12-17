@@ -64,6 +64,7 @@
 //! | `contexts`        | ✅      | 🔌             |            |                                                                                          |
 //! | `panic`           | ✅      | 🔌             |            |                                                                                          |
 //! | `transport`       | ✅      |                |            |                                                                                          |
+//! | `compression`     | ✅      |                |            | Gzips envelopes sent by the `reqwest`, `curl`, and `ureq` transports.                    |
 //! | `anyhow`          |         | 🔌             |            |                                                                                          |
 //! | `test`            |         |                |            |                                                                                          |
 //! | `logs`            | ✅      |                |            | Enables structured log capture APIs.                                                     |
@@ -121,6 +122,7 @@
 //! - `curl`: Enables the `curl` transport.
 //! - `ureq`: Enables the `ureq` transport using `rustls`.
 //! - `ureq-native-tls`: Enables the `ureq` transport using `native-tls`.
+//! - `compression`: **Default**. Gzips envelopes sent by the `reqwest`, `curl`, and `ureq` transports.
 //!
 //! ## Integrations
 //! - `actix`: Enables support for the `actix-web` crate.

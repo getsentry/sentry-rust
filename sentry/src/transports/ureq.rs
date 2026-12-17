@@ -12,6 +12,7 @@ use ureq::tls::{TlsConfig, TlsProvider};
 use ureq::{Agent, Proxy};
 
 use super::{
+    envelope_body,
     thread::{TransportThread, TransportThreadOptions},
     RateLimiter, DEFAULT_CHANNEL_CAPACITY, HTTP_PAYLOAD_TOO_LARGE, HTTP_PAYLOAD_TOO_LARGE_MESSAGE,
 };
@@ -154,17 +155,17 @@ impl UreqHttpTransport {
         let send_fn_client_report_recorder = client_report_recorder.clone();
 
         let send_fn = move |envelope: Envelope, rl: &mut RateLimiter| {
-            let mut body = Vec::new();
-            envelope
-                .to_writer(&mut body)
+            let body = envelope_body(&envelope)
                 .inspect_err(|_| {
                     send_fn_client_report_recorder
                         .record_lost_data(&envelope, LossReason::InternalError);
                 })
                 .expect("envelope should serialize successfully");
-            let request = agent
-                .post(&url)
-                .header("X-Sentry-Auth", &auth)
+            let mut request = agent.post(&url).header("X-Sentry-Auth", &auth);
+            if cfg!(feature = "compression") {
+                request = request.header("Content-Encoding", "gzip");
+            }
+            let request = request
                 .config()
                 .http_status_as_error(false)
                 .build()
