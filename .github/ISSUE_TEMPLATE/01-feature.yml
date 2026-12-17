@@ -23,6 +23,13 @@ body:
         Add a blender to Sentry.
     validations:
       required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why does this matter to you?
+      description: Optional. How did you first notice the need for this? In what concrete way would it help you, and would it enable any new use cases for you?
+    validations:
+      required: false
   - type: markdown
     attributes:
       value: |-

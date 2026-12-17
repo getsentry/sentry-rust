@@ -43,6 +43,13 @@ body:
       description: Logs? Screenshots? Yes, please.
     validations:
       required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: How did you encounter this bug?
+      description: Optional. How did you first encounter this bug, and in what concrete way is it negatively impacting you, if at all?
+    validations:
+      required: false
   - type: markdown
     attributes:
       value: |-
