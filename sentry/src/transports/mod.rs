@@ -56,6 +56,25 @@ pub(crate) const HTTP_PAYLOAD_TOO_LARGE: u16 = 413;
 pub(crate) const HTTP_PAYLOAD_TOO_LARGE_MESSAGE: &str =
     "Envelope was discarded due to size limits (HTTP 413).";
 
+/// Serializes `envelope` into a request body, gzipped if the `compression` feature is enabled.
+///
+/// Send `Content-Encoding: gzip` with the body when `cfg!(feature = "compression")` is true.
+#[cfg(any(feature = "reqwest", feature = "curl", feature = "ureq"))]
+pub(crate) fn envelope_body(envelope: &crate::Envelope) -> std::io::Result<Vec<u8>> {
+    #[cfg(feature = "compression")]
+    {
+        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        envelope.to_writer(&mut encoder)?;
+        encoder.finish()
+    }
+    #[cfg(not(feature = "compression"))]
+    {
+        let mut body = Vec::new();
+        envelope.to_writer(&mut body)?;
+        Ok(body)
+    }
+}
+
 /// The default transport channel capacity.
 #[cfg(all(sentry_any_http_transport, not(sentry_embedded_svc_http)))]
 pub(crate) const DEFAULT_CHANNEL_CAPACITY: NonZeroUsize = NonZeroUsize::new(30).unwrap();

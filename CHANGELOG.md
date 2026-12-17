@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- The `reqwest`, `curl`, and `ureq` transports now gzip envelopes. The new default `compression` feature controls this; build without it to send uncompressed envelopes ([#1473](https://github.com/getsentry/sentry-rust/pull/1473)).
+
 ## 0.49.6
 
 ### Improvements
