@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- `SentryPropagator` now propagates the continued trace when injecting headers. Previously, after extracting an incoming `sentry-trace` header, it injected a new trace ID, so downstream services started a new trace ([#1442](https://github.com/getsentry/sentry-rust/pull/1442)).
+
 ## 0.49.6
 
 ### Improvements
