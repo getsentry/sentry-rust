@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- On Windows, debug images now use the module's `SizeOfImage` as their size. Previously, the reported image ended before the end of the module's code, so frames near the end of the code were not symbolicated ([#1456](https://github.com/getsentry/sentry-rust/pull/1456)).
+
 ## 0.49.6
 
 ### Improvements
