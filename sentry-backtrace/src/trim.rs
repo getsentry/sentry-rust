@@ -20,7 +20,9 @@ const WELL_KNOWN_NOT_IN_APP: &[&str] = &[
     "anyhow::",
     "log::",
     "tokio::",
+    "tracing::",
     "tracing_core::",
+    "tracing_subscriber::",
     "futures_core::",
     "futures_util::",
 ];

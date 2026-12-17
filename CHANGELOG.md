@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Frames from the `tracing` and `tracing_subscriber` crates are no longer marked in-app by default. Previously, when no `in_app_include` was configured, events captured through `sentry-tracing` with `attach_stacktrace` enabled could report a `tracing_subscriber` frame as the top in-app frame and culprit. This changes the grouping of affected events ([#1461](https://github.com/getsentry/sentry-rust/pull/1461)).
+
 ## 0.49.6
 
 ### Improvements
