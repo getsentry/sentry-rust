@@ -355,6 +355,7 @@ where
                     }
 
                     if let Some(transaction) = transaction {
+                        set_response_status_code(&transaction, e.error_response().status());
                         if transaction.get_status().is_none() {
                             let status = protocol::SpanStatus::UnknownError;
                             transaction.set_status(status);
@@ -381,6 +382,7 @@ where
             }
 
             if let Some(transaction) = transaction {
+                set_response_status_code(&transaction, res.status());
                 if transaction.get_status().is_none() {
                     let status = map_status(res.status());
                     transaction.set_status(status);
@@ -408,6 +410,18 @@ fn map_status(status: StatusCode) -> protocol::SpanStatus {
         status if status.is_server_error() => protocol::SpanStatus::InternalError,
         status if status.is_success() => protocol::SpanStatus::Ok,
         _ => protocol::SpanStatus::UnknownError,
+    }
+}
+
+/// Records the response's `http.response.status_code` on the transaction, keeping a value the
+/// application already set.
+fn set_response_status_code(transaction: &sentry_core::Transaction, status: StatusCode) {
+    if !transaction
+        .get_trace_context()
+        .data
+        .contains_key("http.response.status_code")
+    {
+        transaction.set_data("http.response.status_code", status.as_u16().into());
     }
 }
 
@@ -782,6 +796,78 @@ mod tests {
             "09e04486820349518ac7b5d2adbf6ba5"
         );
         assert_eq!(trace.parent_span_id, None);
+    }
+
+    /// Ensures transactions record the response's `http.response.status_code`.
+    #[actix_web::test]
+    async fn test_transaction_records_response_status_code() {
+        let envelopes = sentry::test::with_captured_envelopes_options(
+            || {
+                block_on(async {
+                    let app = init_service(
+                        App::new()
+                            .wrap(
+                                Sentry::builder()
+                                    .with_hub(Hub::current())
+                                    .start_transaction(true)
+                                    .finish(),
+                            )
+                            .service(web::resource("/test").to(HttpResponse::NotFound)),
+                    )
+                    .await;
+
+                    let req = TestRequest::get().uri("/test").to_request();
+                    let res = call_service(&app, req).await;
+                    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+                })
+            },
+            sentry::ClientOptions::new().traces_sample_rate(1.0),
+        );
+
+        let trace = trace_context_from_single_transaction(&envelopes);
+        assert_eq!(trace.status, Some(protocol::SpanStatus::NotFound));
+        assert_eq!(
+            trace.data.get("http.response.status_code"),
+            Some(&404.into())
+        );
+    }
+
+    /// Ensures an error returned by middleware records the status code of the response it
+    /// becomes.
+    #[actix_web::test]
+    async fn test_transaction_records_status_code_of_middleware_error() {
+        let envelopes = sentry::test::with_captured_envelopes_options(
+            || {
+                block_on(async {
+                    let app = init_service(
+                        App::new()
+                            .wrap_fn(|_, _| async {
+                                Err(actix_web::error::ErrorForbidden("Forbidden"))
+                                    as Result<ServiceResponse<BoxBody>, _>
+                            })
+                            .wrap(
+                                Sentry::builder()
+                                    .with_hub(Hub::current())
+                                    .start_transaction(true)
+                                    .finish(),
+                            )
+                            .service(web::resource("/test").to(HttpResponse::Ok)),
+                    )
+                    .await;
+
+                    let req = TestRequest::get().uri("/test").to_request();
+                    let res = app.call(req).await;
+                    assert!(res.is_err());
+                })
+            },
+            sentry::ClientOptions::new().traces_sample_rate(1.0),
+        );
+
+        let trace = trace_context_from_single_transaction(&envelopes);
+        assert_eq!(
+            trace.data.get("http.response.status_code"),
+            Some(&403.into())
+        );
     }
 
     /// Ensures transaction name can be overridden in handler scope.
