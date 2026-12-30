@@ -1,4 +1,4 @@
-//! End to end test with a headless GPUI application.
+//! End to end test with a GPUI application that opens no window.
 //!
 //! GPUI has to run on the main thread and can end the process when it quits,
 //! so this test has no harness and runs each application in a child process.
@@ -144,7 +144,13 @@ fn run_app(scenario: &str) {
     let quits_after_hang = scenario == "hang-then-quit";
     let threshold = (scenario != "off").then_some(HANG_THRESHOLD);
 
-    gpui_platform::headless().run(move |cx| {
+    // GPUI does not call quit handlers in headless applications on macOS.
+    let app = if cfg!(target_os = "macos") {
+        gpui_platform::application()
+    } else {
+        gpui_platform::headless()
+    };
+    app.run(move |cx| {
         sentry_gpui::init(cx, sentry_gpui::Options::new().hang_threshold(threshold));
         sentry::configure_scope(|scope| scope.set_tag("set_after_init", "yes"));
 

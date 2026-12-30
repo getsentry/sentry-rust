@@ -21,6 +21,8 @@ This crate is experimental and is not published to crates.io yet.
 - It ends the release health session and sends pending events when the
   application quits. On macOS, GPUI ends the process without returning
   from `main`, so the guard from `sentry::init` is never dropped there.
+  This does not work for headless applications on macOS, because GPUI does
+  not call quit handlers for them.
 
 [`set_gpu_context`] adds the graphics card and driver to events.
 

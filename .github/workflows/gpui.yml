@@ -37,7 +37,7 @@ jobs:
 
       - name: Install system libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get install --yes libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+        run: sudo apt-get install --yes libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
 
       - uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
         with:
