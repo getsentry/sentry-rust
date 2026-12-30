@@ -15,3 +15,4 @@ perl -pi -e "s/^(sentry.*)?version = \".*?\"/\$1version = \"$NEW_VERSION\"/" Car
 
 "$SCRIPT_DIR"/update-readme.sh "$NEW_VERSION"
 cargo metadata --format-version 1 > /dev/null # update `Cargo.lock`
+cargo metadata --format-version 1 --manifest-path sentry-gpui/Cargo.toml > /dev/null

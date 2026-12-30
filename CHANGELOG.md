@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- Added the experimental `sentry-gpui` integration for [GPUI](https://gpui.rs) desktop applications. It reports app hangs, and ends the session and sends pending events when the application quits. The crate is not published to crates.io yet ([#PRNUM](https://github.com/getsentry/sentry-rust/pull/PRNUM)).
+
 ## 0.49.6
 
 ### Improvements

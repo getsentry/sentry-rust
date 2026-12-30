@@ -58,6 +58,10 @@ This workspace contains various crates that provide support for logging events a
 
   An integration that adds a list of loaded libraries to events.
 
+- [sentry-gpui](./sentry-gpui)
+
+  An experimental integration for GPUI desktop applications. Not published to crates.io yet.
+
 - [sentry-log](./sentry-log)
   [![crates.io](https://img.shields.io/crates/v/sentry-log.svg)](https://crates.io/crates/sentry-log)
   [![docs.rs](https://docs.rs/sentry-log/badge.svg)](https://docs.rs/sentry-log)

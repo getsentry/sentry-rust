@@ -27,6 +27,10 @@ jobs:
     name: Run tests
     uses: ./.github/workflows/test.yml
 
+  gpui:
+    name: Check sentry-gpui
+    uses: ./.github/workflows/gpui.yml
+
   codecov:
     name: Code Coverage
     runs-on: ubuntu-26.04
@@ -57,7 +61,7 @@ jobs:
     if: ${{ always() }}
     # Keep this list in sync with all CI jobs that should be required.
     # `codecov` is intentionally excluded from this aggregator.
-    needs: [lints, check, test, doc]
+    needs: [lints, check, test, gpui, doc]
 
     steps:
       - name: Fail if any required job did not succeed
