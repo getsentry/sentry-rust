@@ -1,0 +1,59 @@
+name: Check sentry-gpui
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  RUSTFLAGS: -Dwarnings
+  RUSTDOCFLAGS: -Dwarnings
+
+# `sentry-gpui` is not a member of the main workspace, because GPUI needs a
+# newer Rust than our MSRV. The other workflows do not cover it.
+defaults:
+  run:
+    working-directory: sentry-gpui
+
+jobs:
+  gpui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, macos-26, windows-2025]
+
+    name: Check sentry-gpui on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust components
+        run: rustup component add rustfmt clippy
+
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get install --yes libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+
+      - uses: Swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+        with:
+          workspaces: sentry-gpui
+
+      - name: Run cargo fmt
+        run: cargo fmt -- --check
+
+      - name: Run cargo clippy
+        run: cargo clippy --all-targets --locked -- -D clippy::all
+
+      - name: Run cargo test
+        run: cargo test --all-targets --locked
+
+      - name: Run cargo doc tests
+        run: cargo test --doc --locked
+
+      - name: Run cargo doc
+        run: cargo doc --document-private-items --no-deps --locked

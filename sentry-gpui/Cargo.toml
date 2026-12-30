@@ -1,0 +1,39 @@
+[package]
+name = "sentry-gpui"
+version = "0.49.6"
+authors = ["Sentry <hello@sentry.io>"]
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/getsentry/sentry-rust"
+homepage = "https://sentry.io/welcome/"
+description = """
+Sentry integration for GPUI desktop applications.
+"""
+edition = "2021"
+rust-version = "1.100"
+# Experimental: not published until the API and the GPUI version policy settle.
+publish = false
+
+# GPUI needs a newer Rust than the rest of the SDK supports, so this crate is
+# excluded from the main workspace and is the root of its own.
+[workspace]
+
+[dependencies]
+gpui = { version = "0.3.0", default-features = false, features = ["profiler"] }
+sentry-core = { version = "0.49.6", path = "../sentry-core", features = ["client", "release-health"] }
+
+[dev-dependencies]
+gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+sentry = { version = "0.49.6", path = "../sentry", default-features = false, features = ["backtrace", "contexts", "panic", "release-health", "rustls", "ureq"] }
+
+[[test]]
+name = "app"
+harness = false
+
+[lints.clippy]
+arithmetic_side_effects.level = "warn"
+allow_attributes.level = "warn"
+impl_trait_in_params = "warn"
+
+[lints.rust]
+missing_docs = "warn"

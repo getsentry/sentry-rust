@@ -17,6 +17,8 @@ members = [
     "sentry-tracing",
     "sentry-types",
 ]
+# GPUI needs a newer Rust than our MSRV, so this crate is its own workspace.
+exclude = ["sentry-gpui"]
 
 [workspace.package]
 authors = ["Sentry <hello@sentry.io>"]
